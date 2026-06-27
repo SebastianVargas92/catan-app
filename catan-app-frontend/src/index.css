@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ====== VARIABLES BASE ====== */
+:root {
+  --bg: 0 0% 100%;
+  --text: 240 10% 10%;
+  --text-h: 240 10% 5%;
+  --border: 240 6% 90%;
+  --accent: 270 80% 60%;
+
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ====== DARK MODE ====== */
+.dark {
+  --bg: 240 10% 10%;
+  --text: 240 5% 70%;
+  --text-h: 240 5% 95%;
+  --border: 240 6% 25%;
+  --accent: 270 70% 70%;
+}
+
+/* ====== BASE STYLES ====== */
+body {
+  @apply bg-background text-foreground;
+  margin: 0;
+}
+
+/* ====== HEADINGS ====== */
+h1 {
+  @apply text-3xl font-bold text-foreground mb-4;
+}
+
+h2 {
+  @apply text-xl font-semibold text-foreground mb-2;
+}
+
+/* ====== CONTAINER ROOT ====== */
+#root {
+  min-height: 100vh;
+}
