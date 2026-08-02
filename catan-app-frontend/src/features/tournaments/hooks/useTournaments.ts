@@ -3,6 +3,7 @@ import { api } from "@/lib/api";
 import type { Tournament } from "../types";
 import { createTournament } from "../api/createTournament";
 import { finishTournament } from "../api/finishTournament";
+import { reopenTournament } from "../api/reopenTournament";
 
 export interface TournamentRankingEntry {
   userId: string;
@@ -45,6 +46,17 @@ export const useFinishTournament = (tournamentId: string) => {
 
   return useMutation({
     mutationFn: () => finishTournament(tournamentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tournaments"] });
+    },
+  });
+};
+
+export const useReopenTournament = (tournamentId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => reopenTournament(tournamentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tournaments"] });
     },

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
@@ -9,16 +13,30 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-  ) { }
+  ) {}
 
-  async getUsers(): Promise<User[]> {
-    // include tournaments so callers can show "my tournaments" immediately
+  async getUsers(requestingUser?: User): Promise<User[]> {
+    if (requestingUser && requestingUser.role !== UserRole.ADMIN) {
+      return this.usersRepository.find({
+        where: { id: requestingUser.id },
+        relations: ['tournaments'],
+      });
+    }
+
     return this.usersRepository.find({
       relations: ['tournaments'],
     });
   }
 
-  async getUserById(id: string): Promise<User> {
+  async getUserById(id: string, requestingUser?: User): Promise<User> {
+    if (
+      requestingUser &&
+      requestingUser.role !== UserRole.ADMIN &&
+      requestingUser.id !== id
+    ) {
+      throw new ForbiddenException('You can only view your own profile');
+    }
+
     const user = await this.usersRepository.findOne({
       where: { id },
       relations: ['tournaments'],
@@ -29,25 +47,30 @@ export class UsersService {
     return user;
   }
 
-  async createUser(name: string, email: string, role: UserRole = UserRole.USER, supabaseId?: string): Promise<User> {
-
+  async createUser(
+    name: string,
+    email: string,
+    role: UserRole = UserRole.USER,
+    supabaseId?: string,
+  ): Promise<User> {
     const existing = await this.usersRepository.findOne({ where: { email } });
     if (existing) {
       throw new Error(`Email ${email} is already in use`);
     }
-    const newUser = this.usersRepository.create({ name, email, role, supabaseId });
+    const newUser = this.usersRepository.create({
+      name,
+      email,
+      role,
+      supabaseId,
+    });
     return this.usersRepository.save(newUser);
   }
 
-  async updateUser(
-    id: string,
-    updates: Partial<User>,
-  ): Promise<User> {
+  async updateUser(id: string, updates: Partial<User>): Promise<User> {
     const user = await this.getUserById(id);
     Object.assign(user, updates);
     return this.usersRepository.save(user);
   }
-
 
   async deleteUser(id: string): Promise<void> {
     const result = await this.usersRepository.delete(id);
@@ -57,7 +80,7 @@ export class UsersService {
   }
 
   async getUserByEmail(email: string): Promise<User> {
-    const user = await this.usersRepository.findOneBy({ email })
+    const user = await this.usersRepository.findOneBy({ email });
     if (!user) {
       throw new NotFoundException(`User with email: ${email} not found.`);
     }
@@ -68,9 +91,7 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { supabaseId } });
   }
 
-  async findOptionalBySupabaseId(
-    supabaseId: string,
-  ): Promise<User | null> {
+  async findOptionalBySupabaseId(supabaseId: string): Promise<User | null> {
     return this.usersRepository.findOne({
       where: { supabaseId },
       relations: ['tournaments'],
@@ -106,5 +127,4 @@ export class UsersService {
     }
     return user.tournaments;
   }
-
 }

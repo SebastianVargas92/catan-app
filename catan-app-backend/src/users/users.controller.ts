@@ -27,8 +27,8 @@ export class UsersController {
   constructor(private readonly userService: UsersService) {}
 
   @Get()
-  async getUsers(): Promise<User[]> {
-    return this.userService.getUsers();
+  async getUsers(@Req() req: any): Promise<User[]> {
+    return this.userService.getUsers(req.dbUser);
   }
 
   @Get('me')
@@ -41,8 +41,11 @@ export class UsersController {
   }
 
   @Get(':id')
-  async getUserById(@Param('id', ParseUUIDPipe) id: string): Promise<User> {
-    return this.userService.getUserById(id);
+  async getUserById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: any,
+  ): Promise<User> {
+    return this.userService.getUserById(id, req.dbUser);
   }
 
   /**
@@ -77,9 +80,7 @@ export class UsersController {
 
   @Roles(UserRole.ADMIN)
   @Delete(':id')
-  async deleteUser(
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<void> {
+  async deleteUser(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.userService.deleteUser(id);
   }
 }

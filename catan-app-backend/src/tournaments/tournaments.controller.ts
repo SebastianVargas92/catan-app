@@ -1,4 +1,13 @@
-import { Controller, Post, Body, Get, Param, Patch, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Param,
+  Patch,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { TournamentsService } from './tournaments.service';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
@@ -13,8 +22,8 @@ export class TournamentsController {
 
   @Roles(UserRole.ADMIN)
   @Post()
-  create(@Body() dto: CreateTournamentDto) {
-    return this.tournamentsService.create(dto);
+  create(@Body() dto: CreateTournamentDto, @Req() req: any) {
+    return this.tournamentsService.create(dto, req.dbUser);
   }
 
   @Get()
@@ -29,7 +38,13 @@ export class TournamentsController {
 
   @Roles(UserRole.ADMIN)
   @Patch(':id/finish')
-  finish(@Param('id') id: string) {
-    return this.tournamentsService.finish(id);
+  finish(@Param('id') id: string, @Req() req: any) {
+    return this.tournamentsService.finish(id, req.dbUser);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Patch(':id/reopen')
+  reopen(@Param('id') id: string, @Req() req: any) {
+    return this.tournamentsService.reopen(id, req.dbUser);
   }
 }

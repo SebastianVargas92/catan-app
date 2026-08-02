@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
+import WebSocket from 'ws';
 
 dotenv.config();
 
@@ -10,4 +11,12 @@ if (!supabaseUrl || !supabaseKey) {
   throw new Error('Missing Supabase environment variables');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey);
+(globalThis as typeof globalThis & { WebSocket: typeof WebSocket }).WebSocket =
+  WebSocket as unknown as typeof globalThis.WebSocket;
+
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  },
+});

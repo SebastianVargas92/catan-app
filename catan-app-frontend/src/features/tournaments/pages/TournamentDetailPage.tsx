@@ -1,10 +1,22 @@
 import { useMemo, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Plus, Trophy, Users, Gamepad2, CheckCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  Trophy,
+  Users,
+  Gamepad2,
+  CheckCircle,
+} from "lucide-react";
 import { GameCard } from "../../games/components/GameCard";
 import { CreateGameModal } from "../../games/components/CreateGameModal";
-import { useTournaments, useFinishTournament, useTournamentRanking } from "../hooks/useTournaments";
+import {
+  useTournaments,
+  useFinishTournament,
+  useReopenTournament,
+  useTournamentRanking,
+} from "../hooks/useTournaments";
 import { useGamesByTournament } from "../../games/hooks/useGames";
 import { GAME_TYPES, GAME_TYPE_LABELS } from "@/shared/types/game";
 import { FilterBar } from "@/components/FilterBar";
@@ -13,26 +25,40 @@ import { userIsAdmin } from "../../auth/hooks/useIsAdmin";
 export function TournamentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: tournaments = [], isLoading: loadingTournaments } = useTournaments();
+  const { data: tournaments = [], isLoading: loadingTournaments } =
+    useTournaments();
   const isAdmin = userIsAdmin();
-  const { data: games = [], isLoading: loadingGames } = useGamesByTournament(id);
-  const { data: ranking = [], isLoading: loadingRanking } = useTournamentRanking(id);
+  const { data: games = [], isLoading: loadingGames } =
+    useGamesByTournament(id);
+  const { data: ranking = [], isLoading: loadingRanking } =
+    useTournamentRanking(id);
   const [showCreateGameModal, setShowCreateGameModal] = useState(false);
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
   const [filterType, setFilterType] = useState("");
   const [filterWinnerId, setFilterWinnerId] = useState("");
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = (searchParams.get('tab') as 'positions' | 'games') ?? 'positions';
-  const setActiveTab = (tab: 'positions' | 'games') => setSearchParams({ tab }, { replace: true });
+  const activeTab =
+    (searchParams.get("tab") as "positions" | "games") ?? "positions";
+  const setActiveTab = (tab: "positions" | "games") =>
+    setSearchParams({ tab }, { replace: true });
 
-  const finishMutation = useFinishTournament(id ?? '');
+  const finishMutation = useFinishTournament(id ?? "");
+  const reopenMutation = useReopenTournament(id ?? "");
 
   const handleFinish = () => {
     finishMutation.mutate(undefined, {
       onSuccess: () => {
         setShowFinishConfirm(false);
-        navigate('/');
+        navigate("/");
+      },
+    });
+  };
+
+  const handleReopen = () => {
+    reopenMutation.mutate(undefined, {
+      onSuccess: () => {
+        navigate(0);
       },
     });
   };
@@ -43,7 +69,11 @@ export function TournamentDetailPage() {
   );
 
   const sortedGames = useMemo(
-    () => [...games].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    () =>
+      [...games].sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      ),
     [games],
   );
 
@@ -54,7 +84,6 @@ export function TournamentDetailPage() {
       return true;
     });
   }, [sortedGames, filterType, filterWinnerId]);
-
 
   const clearGameFilters = () => {
     setFilterType("");
@@ -85,11 +114,13 @@ export function TournamentDetailPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <Trophy className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Tournament not found</h2>
-          <p className="text-gray-600 mb-4">The tournament you're looking for doesn't exist.</p>
-          <Button onClick={() => navigate('/')}>
-            Back to Tournaments
-          </Button>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            Tournament not found
+          </h2>
+          <p className="text-gray-600 mb-4">
+            The tournament you're looking for doesn't exist.
+          </p>
+          <Button onClick={() => navigate("/")}>Back to Tournaments</Button>
         </div>
       </div>
     );
@@ -100,21 +131,28 @@ export function TournamentDetailPage() {
       {/* Header */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => navigate('/')}
+                onClick={() => navigate("/")}
                 className="shrink-0"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
-              <span className="text-xl font-bold text-gray-900 leading-normal">{tournament.name}</span>
+              <div className="min-w-0">
+                <p className="text-xs font-medium uppercase tracking-wide text-blue-600">
+                  Tournament
+                </p>
+                <h1 className="text-xl font-bold text-gray-900 leading-tight truncate">
+                  {tournament.name}
+                </h1>
+              </div>
             </div>
             {isAdmin && (
-              <div className="flex items-center gap-2">
-                {tournament.status !== 'CLOSED' && (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {tournament.status !== "CLOSED" && (
                   <Button
                     variant="outline"
                     onClick={() => setShowFinishConfirm(true)}
@@ -123,7 +161,19 @@ export function TournamentDetailPage() {
                     Finish Tournament
                   </Button>
                 )}
-                {tournament.status !== 'CLOSED' && (
+                {tournament.status === "CLOSED" && (
+                  <Button
+                    variant="outline"
+                    onClick={handleReopen}
+                    disabled={reopenMutation.isPending}
+                  >
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    {reopenMutation.isPending
+                      ? "Reopening..."
+                      : "Reopen Tournament"}
+                  </Button>
+                )}
+                {isAdmin && tournament.status !== "CLOSED" && (
                   <Button onClick={() => setShowCreateGameModal(true)}>
                     <Plus className="w-4 h-4 mr-2" />
                     New Game
@@ -155,58 +205,89 @@ export function TournamentDetailPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-4">
+        <div className="flex gap-2 mb-4 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
           <button
             type="button"
-            onClick={() => setActiveTab('positions')}
-            className={`rounded-md px-4 py-2 text-sm font-medium ${
-              activeTab === 'positions'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+            onClick={() => setActiveTab("positions")}
+            className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === "positions"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-gray-700 hover:bg-gray-50"
             }`}
           >
             Positions
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('games')}
-            className={`rounded-md px-4 py-2 text-sm font-medium ${
-              activeTab === 'games'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+            onClick={() => setActiveTab("games")}
+            className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === "games"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-gray-700 hover:bg-gray-50"
             }`}
           >
             Games
           </button>
         </div>
 
-        {activeTab === 'positions' ? (
+        {activeTab === "positions" ? (
           <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-100">
-              <h2 className="text-lg font-semibold text-gray-900">Tournament Positions</h2>
-              <p className="text-sm text-gray-600">Player stats based on tournament games.</p>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Tournament Positions
+                  </h2>
+                  <p className="text-sm text-gray-600">
+                    Player stats based on tournament games.
+                  </p>
+                </div>
+                <div className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                  {tournament.status === "CLOSED" ? "Closed" : "Active"}
+                </div>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 text-sm text-left">
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-4 py-3 font-medium text-gray-600">#</th>
-                    <th className="px-4 py-3 font-medium text-gray-600">Player</th>
-                    <th className="px-4 py-3 font-medium text-gray-600 text-right">Games</th>
-                    <th className="px-4 py-3 font-medium text-gray-600 text-right">Wins</th>
-                    <th className="px-4 py-3 font-medium text-gray-600 text-right">Total pts</th>
-                    <th className="px-4 py-3 font-medium text-gray-600 text-right">Avg pts</th>
+                    <th className="px-4 py-3 font-medium text-gray-600">
+                      Player
+                    </th>
+                    <th className="px-4 py-3 font-medium text-gray-600 text-right">
+                      Games
+                    </th>
+                    <th className="px-4 py-3 font-medium text-gray-600 text-right">
+                      Wins
+                    </th>
+                    <th className="px-4 py-3 font-medium text-gray-600 text-right">
+                      Total pts
+                    </th>
+                    <th className="px-4 py-3 font-medium text-gray-600 text-right">
+                      Avg pts
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 bg-white">
                   {ranking.map((entry, index) => (
                     <tr key={entry.userId}>
-                      <td className="px-4 py-3 text-gray-900 font-semibold">{index + 1}</td>
+                      <td className="px-4 py-3 text-gray-900 font-semibold">
+                        {index + 1}
+                      </td>
                       <td className="px-4 py-3 text-gray-900">{entry.name}</td>
-                      <td className="px-4 py-3 text-gray-700 text-right">{entry.gamesPlayed}</td>
-                      <td className="px-4 py-3 text-gray-700 text-right">{entry.wins}</td>
-                      <td className="px-4 py-3 text-gray-700 text-right">{entry.totalPoints}</td>
-                      <td className="px-4 py-3 text-gray-700 text-right font-semibold">{entry.avgPoints.toFixed(3)}</td>
+                      <td className="px-4 py-3 text-gray-700 text-right">
+                        {entry.gamesPlayed}
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 text-right">
+                        {entry.wins}
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 text-right">
+                        {entry.totalPoints}
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 text-right font-semibold">
+                        {entry.avgPoints.toFixed(3)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -221,7 +302,10 @@ export function TournamentDetailPage() {
                   id: "type",
                   label: "Game Type",
                   value: filterType,
-                  options: GAME_TYPES.map((gt) => ({ value: gt, label: GAME_TYPE_LABELS[gt] })),
+                  options: GAME_TYPES.map((gt) => ({
+                    value: gt,
+                    label: GAME_TYPE_LABELS[gt],
+                  })),
                   onChange: setFilterType,
                 },
                 {
@@ -237,18 +321,34 @@ export function TournamentDetailPage() {
             {games.length === 0 ? (
               <div className="bg-white rounded-lg p-8 text-center shadow-sm border">
                 <Gamepad2 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No games yet</h3>
-                <p className="text-gray-600 mb-4">Start playing by creating your first game!</p>
-                <Button onClick={() => setShowCreateGameModal(true)}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create First Game
-                </Button>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  {tournament.status === "CLOSED"
+                    ? "No games were recorded"
+                    : "No games yet"}
+                </h3>
+                <p className="text-gray-600 mb-4">
+                  {tournament.status === "CLOSED"
+                    ? "This tournament was finished before any games were added."
+                    : "Start playing by creating your first game!"}
+                </p>
+                {isAdmin && tournament.status !== "CLOSED" && (
+                  <Button onClick={() => setShowCreateGameModal(true)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create First Game
+                  </Button>
+                )}
               </div>
             ) : filteredGames.length === 0 ? (
               <div className="bg-white rounded-lg p-8 text-center shadow-sm border">
                 <Gamepad2 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No games match filters</h3>
-                <p className="text-gray-600">Try clearing the filters to see all games.</p>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  No games match filters
+                </h3>
+                <p className="text-gray-600">
+                  {tournament.status === "CLOSED"
+                    ? "This tournament history does not match the selected filters."
+                    : "Try clearing the filters to see all games."}
+                </p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -276,9 +376,12 @@ export function TournamentDetailPage() {
       {showFinishConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
           <div className="bg-white rounded-lg p-6 max-w-sm w-full shadow-xl">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Finish Tournament?</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">
+              Finish Tournament?
+            </h3>
             <p className="text-sm text-gray-600 mb-6">
-              Are you sure you want to finish this tournament? No more games can be added.
+              Are you sure you want to finish this tournament? No more games can
+              be added.
             </p>
             <div className="flex gap-3 justify-end">
               <Button
@@ -292,7 +395,9 @@ export function TournamentDetailPage() {
                 onClick={handleFinish}
                 disabled={finishMutation.isPending}
               >
-                {finishMutation.isPending ? 'Finishing...' : 'Finish Tournament'}
+                {finishMutation.isPending
+                  ? "Finishing..."
+                  : "Finish Tournament"}
               </Button>
             </div>
           </div>
